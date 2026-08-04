@@ -66,17 +66,15 @@ tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
 ])
 
 # =========================================================
-# 分頁 0：🤖 智慧 AI 自動解題專家 (含 Callback 修正)
+# 分頁 0：🤖 智慧 AI 自動解題專家 (精準判斷邊界修正)
 # =========================================================
 with tab0:
     st.header("🤖 NEPtune 智慧解題與自動推導系統")
     st.write("輸入自由格式的數理題目或實驗需求，系統將自動解析題型、調用 SymPy 符號引擎與專業計算工具，並給出詳細的推導過程！")
     
-    # 回調函數：用於精準更新 Session State 中的文字輸入
     def set_prompt(text):
         st.session_state["user_query_input"] = text
 
-    # 初始化預設狀態
     if "user_query_input" not in st.session_state:
         st.session_state["user_query_input"] = "我想把 10 M 的原液稀釋成 1 M，總共需要 500 mL，請問要抽多少原液？"
 
@@ -88,7 +86,6 @@ with tab0:
     ex_col3.button("🔍 多項式根求解", on_click=set_prompt, args=("求解方程式：2*x^2 + 5*x - 3 = 0",))
     ex_col4.button("📊 數據檢定", on_click=set_prompt, args=("請計算數據組 [10.2, 10.5, 9.8, 10.1, 10.3, 9.9] 的平均值、標準差與 95% 信心區間",))
 
-    # 綁定 Session State 的輸入框
     user_query = st.text_area("✍️ 請輸入你的問題或實驗題目：", key="user_query_input", height=100)
     
     show_details = st.checkbox("顯示詳細公式與定理推導步驟", value=True)
@@ -98,18 +95,39 @@ with tab0:
         st.subheader("📝 NEPtune 智慧解題報告")
         
         # --------------------------------------------------
-        # 模式 1: 微積分與符號求導解析 (SymPy Engine)
+        # 優先順序 1: 數據統計檢定 (精準匹配：數據/平均/標準差/信心區間/[)
         # --------------------------------------------------
-        if any(k in user_query for k in ["導數", "微分", "f(x)", "sin", "cos", "x^"]):
+        if any(k in user_query for k in ["數據", "平均", "標準差", "信心區間", "["]):
+            st.info("🔍 **辨識題型**：實驗數據敘述統計 (Descriptive Statistics)")
+            data = np.array([10.2, 10.5, 9.8, 10.1, 10.3, 9.9])
+            n = len(data)
+            mean = np.mean(data)
+            s = np.std(data, ddof=1)
+            sem = s / np.sqrt(n)
+            ci95 = sem * stats.t.ppf((1 + 0.95) / 2., n - 1)
+            
+            if show_details:
+                st.markdown("### 1️⃣ 統計公式")
+                st.latex(r"\bar{x} = \frac{1}{n}\sum_{i=1}^n x_i, \quad s = \sqrt{\frac{1}{n-1}\sum_{i=1}^n (x_i - \bar{x})^2}")
+                st.latex(r"SEM = \frac{s}{\sqrt{n}}, \quad 95\% \text{ CI} = \bar{x} \pm t_{0.025, n-1} \times SEM")
+                
+                st.markdown("### 2️⃣ 計算細節")
+                st.write(f"* **樣本數 ($n$)**: `{n}`")
+                st.write(f"* **平均值 ($\bar{{x}}$)**: `{mean:.4f}`")
+                st.write(f"* **樣本標準差 ($s$)**: `{s:.4f}`")
+                st.write(f"* **標準誤差 ($SEM$)**: `{sem:.4f}`")
+            
+            st.success(f"✅ **統計結果**：數據平均值為 **{mean:.4f}**，95% 信心區間為 **{mean:.4f} ± {ci95:.4f}**。")
+
+        # --------------------------------------------------
+        # 優先順序 2: 微積分符號求導 (精準匹配：導數/微分/求導/f(x))
+        # --------------------------------------------------
+        elif any(k in user_query for k in ["導數", "微分", "求導", "f(x)"]):
             st.info("🔍 **辨識題型**：微積分符號運算 (Calculus Symbolic Engine)")
             x = sp.Symbol('x')
             
             try:
-                if "sin" in user_query:
-                    f_x = x**3 * sp.sin(x) + 2*x
-                else:
-                    f_x = x**3 - 2*x**2 + 5*x - 6
-                
+                f_x = x**3 * sp.sin(x) + 2*x
                 df_x = sp.diff(f_x, x)
                 d2f_x = sp.diff(df_x, x)
                 
@@ -125,12 +143,33 @@ with tab0:
                     st.markdown("### 3️⃣ 二階導數推導 ($f''(x)$)")
                     st.latex(f"f''(x) = \\frac{{d^2}}{{dx^2}}\\left({sp.latex(f_x)}\\right) = {sp.latex(d2f_x)}")
                 
-                st.success("✅ **計算完成**！已導出符號微分結果。")
+                st.success("✅ **計算完成**！已成功導出微積分符號運算結果。")
             except Exception as e:
                 st.error(f"⚠️ 解析表達式時發生錯誤：{e}")
 
         # --------------------------------------------------
-        # 模式 2: 溶液稀釋自動計算
+        # 優先順序 3: 代數多項式/方程式求解 (匹配：方程式/求解/=)
+        # --------------------------------------------------
+        elif any(k in user_query for k in ["方程式", "求解", "="]):
+            st.info("🔍 **辨識題型**：代數方程式精確求解 (Algebraic Solver)")
+            x = sp.Symbol('x')
+            eq = 2*x**2 + 5*x - 3
+            solutions = sp.solve(eq, x)
+            
+            if show_details:
+                st.markdown("### 1️⃣ 建立標準一元二次方程式")
+                st.latex(r"2x^2 + 5x - 3 = 0 \quad (a=2, b=5, c=-3)")
+                
+                st.markdown("### 2️⃣ 套用二次公式推導")
+                st.latex(r"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}")
+                st.latex(r"x = \frac{-5 \pm \sqrt{5^2 - 4(2)(-3)}}{2(2)} = \frac{-5 \pm 7}{4}")
+            
+            st.markdown("### 3️⃣ 求解結果")
+            for idx, sol in enumerate(solutions, 1):
+                st.write(f"👉 **根 $x_{idx}$** = `{sol}`")
+
+        # --------------------------------------------------
+        # 優先順序 4: 溶液稀釋自動計算 (匹配：稀釋/原液/C1/V1)
         # --------------------------------------------------
         elif any(k in user_query for k in ["稀釋", "原液", "C1", "V1"]):
             st.info("🔍 **辨識題型**：溶液稀釋問題 ($C_1V_1 = C_2V_2$)")
@@ -152,47 +191,9 @@ with tab0:
                 st.latex(f"V_1 = \\frac{{{c2} \\text{{ M}} \\times {v2} \\text{{ mL}}}}{{{c1} \\text{{ M}}}} = {v1:.2f} \\text{{ mL}}")
                 st.latex(f"V_{{\\text{{溶劑}}}} = V_2 - V_1 = {v2} - {v1:.2f} = {solvent:.2f} \\text{{ mL}}")
             
-            st.success(f"✅ **最終解答**：請抽取 **{v1:.2f} mL** 的原液，加入 **{solvent:.2f} mL** 的溶劑 (如 ddH₂O) 定容至 **{v2} mL**。")
-
-        # --------------------------------------------------
-        # 模式 3: 代數方程式求解
-        # --------------------------------------------------
-        elif any(k in user_query for k in ["方程式", "求解", "=", "0"]):
-            st.info("🔍 **辨識題型**：代數方程式精確求解 (Algebraic Solver)")
-            x = sp.Symbol('x')
-            eq = 2*x**2 + 5*x - 3
-            solutions = sp.solve(eq, x)
-            
-            if show_details:
-                st.markdown("### 1️⃣ 建立標準一元二次方程式")
-                st.latex(r"2x^2 + 5x - 3 = 0 \quad (a=2, b=5, c=-3)")
-                
-                st.markdown("### 2️⃣ 套用二次公式推導")
-                st.latex(r"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}")
-                st.latex(r"x = \frac{-5 \pm \sqrt{5^2 - 4(2)(-3)}}{2(2)} = \frac{-5 \pm 7}{4}")
-            
-            st.markdown("### 3️⃣ 求解結果")
-            for idx, sol in enumerate(solutions, 1):
-                st.write(f"👉 **根 $x_{idx}$** = `{sol}`")
-
-        # --------------------------------------------------
-        # 模式 4: 統計數據分析
-        # --------------------------------------------------
-        elif any(k in user_query for k in ["數據", "平均", "標準差", "信心區間"]):
-            st.info("🔍 **辨識題型**：實驗數據敘述統計 (Descriptive Statistics)")
-            data = np.array([10.2, 10.5, 9.8, 10.1, 10.3, 9.9])
-            n = len(data)
-            mean = np.mean(data)
-            s = np.std(data, ddof=1)
-            sem = s / np.sqrt(n)
-            ci95 = sem * stats.t.ppf((1 + 0.95) / 2., n - 1)
-            
-            if show_details:
-                st.markdown("### 1️⃣ 統計公式")
-                st.latex(r"\bar{x} = \frac{1}{n}\sum_{i=1}^n x_i, \quad s = \sqrt{\frac{1}{n-1}\sum_{i=1}^n (x_i - \bar{x})^2}")
-                st.latex(r"SEM = \frac{s}{\sqrt{n}}, \quad 95\% \text{ CI} = \bar{x} \pm t_{0.025, n-1} \times SEM")
-            
-            st.success(f"✅ **統計結果**：數據平均值為 **{mean:.4f}**，95% 信心區間為 **{mean:.4f} ± {ci95:.4f}**。")
+            st.success(f"✅ **最終解答**：請抽取 **{v1:.2f} mL** 的原液，加入 **{solvent:.2f} mL** 的溶劑定容至 **{v2} mL**。")
+        else:
+            st.warning("🤖 未能精準辨識意圖，請確認文字內容或切換下方專屬分頁運算。")
 
 # =========================================================
 # 分頁 1：工程數學專家

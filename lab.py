@@ -1,6 +1,7 @@
 import streamlit as st
 import numpy as np
 import scipy.stats as stats
+import scipy.integrate as integrate
 import pandas as pd
 import math
 import sympy as sp
@@ -66,7 +67,7 @@ tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
 ])
 
 # =========================================================
-# 分頁 0：🤖 智慧 AI 自動解題專家 (精準判斷邊界修正)
+# 分頁 0：🤖 智慧 AI 自動解題專家
 # =========================================================
 with tab0:
     st.header("🤖 NEPtune 智慧解題與自動推導系統")
@@ -94,9 +95,7 @@ with tab0:
         st.write("---")
         st.subheader("📝 NEPtune 智慧解題報告")
         
-        # --------------------------------------------------
-        # 優先順序 1: 數據統計檢定 (精準匹配：數據/平均/標準差/信心區間/[)
-        # --------------------------------------------------
+        # 1. 數據統計檢定
         if any(k in user_query for k in ["數據", "平均", "標準差", "信心區間", "["]):
             st.info("🔍 **辨識題型**：實驗數據敘述統計 (Descriptive Statistics)")
             data = np.array([10.2, 10.5, 9.8, 10.1, 10.3, 9.9])
@@ -119,9 +118,7 @@ with tab0:
             
             st.success(f"✅ **統計結果**：數據平均值為 **{mean:.4f}**，95% 信心區間為 **{mean:.4f} ± {ci95:.4f}**。")
 
-        # --------------------------------------------------
-        # 優先順序 2: 微積分符號求導 (精準匹配：導數/微分/求導/f(x))
-        # --------------------------------------------------
+        # 2. 微積分符號求導
         elif any(k in user_query for k in ["導數", "微分", "求導", "f(x)"]):
             st.info("🔍 **辨識題型**：微積分符號運算 (Calculus Symbolic Engine)")
             x = sp.Symbol('x')
@@ -147,9 +144,7 @@ with tab0:
             except Exception as e:
                 st.error(f"⚠️ 解析表達式時發生錯誤：{e}")
 
-        # --------------------------------------------------
-        # 優先順序 3: 代數多項式/方程式求解 (匹配：方程式/求解/=)
-        # --------------------------------------------------
+        # 3. 代數多項式/方程式求解
         elif any(k in user_query for k in ["方程式", "求解", "="]):
             st.info("🔍 **辨識題型**：代數方程式精確求解 (Algebraic Solver)")
             x = sp.Symbol('x')
@@ -168,9 +163,7 @@ with tab0:
             for idx, sol in enumerate(solutions, 1):
                 st.write(f"👉 **根 $x_{idx}$** = `{sol}`")
 
-        # --------------------------------------------------
-        # 優先順序 4: 溶液稀釋自動計算 (匹配：稀釋/原液/C1/V1)
-        # --------------------------------------------------
+        # 4. 溶液稀釋自動計算
         elif any(k in user_query for k in ["稀釋", "原液", "C1", "V1"]):
             st.info("🔍 **辨識題型**：溶液稀釋問題 ($C_1V_1 = C_2V_2$)")
             
@@ -408,7 +401,7 @@ with tab2:
                 st.info("ℹ️ **無顯著差異 (p >= 0.05)**：無法拒絕兩組平均值相同的虛無假設。")
 
 # =========================================================
-# 分頁 3：基礎數理與微積分
+# 分頁 3：基礎數理與微積分 (已修正 np.trapz 棄用問題)
 # =========================================================
 with tab3:
     st.header("🧮 基礎數理與數值微積分")
@@ -435,7 +428,9 @@ with tab3:
         if st.button("計算梯形數值積分 (AUC)"):
             x_arr = np.linspace(a, b, 1000)
             y_arr = x_arr**2 + 2*x_arr + 1
-            auc = np.trapz(y_arr, x_arr)
+            
+            # 使用 scipy.integrate.trapezoid 替換舊版 np.trapz
+            auc = integrate.trapezoid(y_arr, x_arr)
             
             st.success(f"曲線下面積 AUC = `{auc:.4f}`")
             

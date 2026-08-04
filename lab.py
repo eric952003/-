@@ -3,252 +3,428 @@ import numpy as np
 import scipy.stats as stats
 import pandas as pd
 import math
+import plotly.express as px
+import plotly.graph_objects as go
 
-# 設定網頁標題與圖示
+# ---------------------------------------------------------
+# 1. 頁面配置與標題設定
+# ---------------------------------------------------------
 st.set_page_config(
-    page_title="NEPtune數理專家", 
-    page_icon="🌌", 
-    layout="wide"
+    page_title="NEPtune 數理專家",
+    page_icon="🌌",
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# 標題區塊
 st.title("🌌 NEPtune 數理專家")
-st.caption("全能型工程數學、實驗數據分析、基礎數學與實驗室運算平台")
+st.caption("全能型工程數學、實驗數據統計分析、視覺化繪圖與生化實驗運算平台")
 
-# 建立 5 大分頁
+# ---------------------------------------------------------
+# 2. 側邊欄 (Sidebar)：單位換算與常數速查
+# ---------------------------------------------------------
+with st.sidebar:
+    st.header("⚡ 側邊欄快捷工具箱")
+    
+    with st.expander("🔄 常用單位轉換器", expanded=True):
+        unit_type = st.selectbox("轉換類型", ["濃度 (mM ↔ µM)", "體積 (mL ↔ µL)", "壓力 (psi ↔ bar)"])
+        val = st.number_input("輸入數值", value=1.0, key="unit_val")
+        
+        if unit_type == "濃度 (mM ↔ µM)":
+            st.write(f"👉 **{val} mM** = `{val * 1000:.2f} µM`")
+            st.write(f"👉 **{val} µM** = `{val / 1000:.4f} mM`")
+        elif unit_type == "體積 (mL ↔ µL)":
+            st.write(f"👉 **{val} mL** = `{val * 1000:.2f} µL`")
+            st.write(f"👉 **{val} µL** = `{val / 1000:.4f} mL`")
+        elif unit_type == "壓力 (psi ↔ bar)":
+            st.write(f"👉 **{val} psi** = `{val * 0.0689476:.4f} bar`")
+            st.write(f"👉 **{val} bar** = `{val / 0.0689476:.2f} psi`")
+
+    with st.expander("⚛️ 物理與數理常數"):
+        st.markdown("""
+        * **阿伏伽德羅常數 ($N_A$)**: $6.022 \\times 10^{23} \\text{ mol}^{-1}$
+        * **氣體常數 ($R$)**: $8.314 \\text{ J/(mol}\\cdot\\text{K)}$
+        * **普朗克常數 ($h$)**: $6.626 \\times 10^{-34} \\text{ J}\\cdot\\text{s}$
+        * **光速 ($c$)**: $2.998 \\times 10^8 \\text{ m/s}$
+        * **重力加速度 ($g$)**: $9.807 \\text{ m/s}^2$
+        """)
+
+# ---------------------------------------------------------
+# 3. 分頁架構設定
+# ---------------------------------------------------------
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "⚙️ 工程數學專家", 
-    "📊 實驗數據與統計分析", 
-    "🧮 基礎數學與運算", 
-    "🧪 實驗室與化學計算", 
-    "🗂️ 常用 Buffer & 數理常用常數"
+    "⚙️ 工程數學專家",
+    "📊 數據統計與線性迴歸",
+    "🧮 基礎數理與微積分",
+    "🧪 實驗室與化學計算",
+    "🗂️ 常用 Buffer 配方庫"
 ])
 
-# ==========================================
-# 分頁 1：工程數學專家 (高等工程數學)
-# ==========================================
+# =========================================================
+# 分頁 1：工程數學專家
+# =========================================================
 with tab1:
-    st.header("⚙️ 工程數學運算中心")
-    
+    st.header("⚙️ 高等工程數學運算與視覺化中心")
     eng_choice = st.radio(
-        "選擇計算功能：",
-        ["矩陣運算 (線性代數)", "多項式求解 (根與導數)", "複數運算 (極座標轉化)"],
+        "選擇工具：",
+        ["矩陣運算 (線性代數)", "多項式求解與繪圖", "複數與極座標視覺化"],
         horizontal=True
     )
     st.write("---")
-    
+
     if eng_choice == "矩陣運算 (線性代數)":
         st.subheader("矩陣行列式、逆矩陣與特徵值計算")
-        st.write("輸入 2x2 或 3x3 矩陣元素：")
-        
         dim = st.radio("選擇矩陣維度", [2, 3], horizontal=True)
         
         if dim == 2:
             col1, col2 = st.columns(2)
-            a11 = col1.number_input("A[1,1]", value=1.0)
-            a12 = col2.number_input("A[1,2]", value=2.0)
-            a21 = col1.number_input("A[2,1]", value=3.0)
-            a22 = col2.number_input("A[2,2]", value=4.0)
+            a11 = col1.number_input("A[1,1]", value=1.0, key="m2_11")
+            a12 = col2.number_input("A[1,2]", value=2.0, key="m2_12")
+            a21 = col1.number_input("A[2,1]", value=3.0, key="m2_21")
+            a22 = col2.number_input("A[2,2]", value=4.0, key="m2_22")
             matrix = np.array([[a11, a12], [a21, a22]])
         else:
             col1, col2, col3 = st.columns(3)
-            a11 = col1.number_input("A[1,1]", value=1.0)
-            a12 = col2.number_input("A[1,2]", value=0.0)
-            a13 = col3.number_input("A[1,3]", value=0.0)
-            a21 = col1.number_input("A[2,1]", value=0.0)
-            a22 = col2.number_input("A[2,2]", value=1.0)
-            a23 = col3.number_input("A[2,3]", value=0.0)
-            a31 = col1.number_input("A[3,1]", value=0.0)
-            a32 = col2.number_input("A[3,2]", value=0.0)
-            a33 = col3.number_input("A[3,3]", value=1.0)
+            a11 = col1.number_input("A[1,1]", value=1.0, key="m3_11")
+            a12 = col2.number_input("A[1,2]", value=0.0, key="m3_12")
+            a13 = col3.number_input("A[1,3]", value=0.0, key="m3_13")
+            a21 = col1.number_input("A[2,1]", value=0.0, key="m3_21")
+            a22 = col2.number_input("A[2,2]", value=1.0, key="m3_22")
+            a23 = col3.number_input("A[2,3]", value=0.0, key="m3_23")
+            a31 = col1.number_input("A[3,1]", value=0.0, key="m3_31")
+            a32 = col2.number_input("A[3,2]", value=0.0, key="m3_32")
+            a33 = col3.number_input("A[3,3]", value=1.0, key="m3_33")
             matrix = np.array([[a11, a12, a13], [a21, a22, a23], [a31, a32, a33]])
 
-        if st.button("🚀 計算矩陣性質"):
+        if st.button("🚀 計算矩陣性質", type="primary"):
             det = np.linalg.det(matrix)
-            st.write("**輸入的矩陣：**")
-            st.dataframe(matrix)
+            st.markdown("### 矩陣 A")
+            st.dataframe(pd.DataFrame(matrix))
             st.metric("行列式 Determinant (det A)", f"{det:.4f}")
             
             if abs(det) > 1e-9:
                 inv_matrix = np.linalg.inv(matrix)
-                st.write("**逆矩陣 Inverse Matrix (A⁻¹)：**")
-                st.dataframe(inv_matrix)
+                st.markdown("### 逆矩陣 Inverse Matrix (A⁻¹)")
+                st.dataframe(pd.DataFrame(inv_matrix))
             else:
                 st.warning("⚠️ 此矩陣為奇異矩陣 (Singular Matrix)，不存在逆矩陣！")
                 
             eigenvalues, eigenvectors = np.linalg.eig(matrix)
-            st.write("**特徵值 (Eigenvalues)：**")
-            st.write(eigenvalues)
+            st.markdown("### 特徵值 (Eigenvalues)")
+            for i, val in enumerate(eigenvalues):
+                st.write(f"λ_{i+1} = `{val:.4f}`")
 
-    elif eng_choice == "多項式求解 (根與導數)":
-        st.subheader("二次/三次多項式方程求解: $ax^3 + bx^2 + cx + d = 0$")
-        c3 = st.number_input("a (x³ 項係數)", value=0.0)
-        c2 = st.number_input("b (x² 項係數)", value=1.0)
-        c1 = st.number_input("c (x 項係數)", value=-3.0)
-        c0 = st.number_input("d (常數項)", value=2.0)
+    elif eng_choice == "多項式求解與繪圖":
+        st.subheader("三次多項式方程: $ax^3 + bx^2 + cx + d = 0$")
+        c3 = st.number_input("a (x³ 項係數)", value=1.0)
+        c2 = st.number_input("b (x² 項係數)", value=-2.0)
+        c1 = st.number_input("c (x 項係數)", value=-5.0)
+        c0 = st.number_input("d (常數項)", value=6.0)
         
-        if st.button("🔍 求解方程式"):
+        if st.button("🔍 求解並繪製函數圖", type="primary"):
             coeffs = [c3, c2, c1, c0]
-            # 去除前導零
-            while len(coeffs) > 1 and coeffs[0] == 0:
-                coeffs.pop(0)
-            
             roots = np.roots(coeffs)
+            
             st.success("方程式的根 (Roots)：")
             for idx, r in enumerate(roots, 1):
-                if np.isreal(r):
-                    st.write(f"**x**$_{idx}$ = {r.real:.4f}")
+                if abs(r.imag) < 1e-9:
+                    st.write(f"**x**$_{idx}$ = `{r.real:.4f}`")
                 else:
-                    st.write(f"**x**$_{idx}$ = {r.real:.4f} + {r.imag:.4f}i")
+                    st.write(f"**x**$_{idx}$ = `{r.real:.4f} + {r.imag:.4f}i`")
+                    
+            # 繪圖
+            x_vals = np.linspace(-10, 10, 500)
+            y_vals = c3*x_vals**3 + c2*x_vals**2 + c1*x_vals + c0
+            
+            fig = px.line(x=x_vals, y=y_vals, labels={'x':'x', 'y':'f(x)'}, title="多項式曲線圖 f(x)")
+            fig.add_hline(y=0, line_dash="dash", line_color="red")
+            st.plotly_chart(fig, use_container_width=True)
 
-    elif eng_choice == "複數運算 (極座標轉化)":
-        st.subheader("複數運算與極座標 (Euler Form) 轉換")
+    elif eng_choice == "複數與極座標視覺化":
+        st.subheader("複數直角座標 ↔ 極座標 (Polar Plot) 轉換")
         real = st.number_input("實部 (Real Part, a)", value=3.0)
         imag = st.number_input("虛部 (Imaginary Part, b)", value=4.0)
         
-        if st.button("⚡ 計算極座標轉換"):
-            z = complex(real, imag)
-            r = abs(z)
-            theta_rad = np.angle(z)
-            theta_deg = np.degrees(theta_rad)
-            
-            st.success(f"直角坐標形式: **{real} + {imag}i**")
-            m1, m2 = st.columns(2)
-            m1.metric("振幅/長度 (Magnitude, r)", f"{r:.4f}")
-            m2.metric("輻角 (Phase Angle, θ)", f"{theta_deg:.2f}° ({theta_rad:.4f} rad)")
-            st.info(f"💡 極座標形式 (Euler's Formula): **{r:.4f} · e^(i · {theta_rad:.4f})**")
+        z = complex(real, imag)
+        r = abs(z)
+        theta_rad = np.angle(z)
+        theta_deg = np.degrees(theta_rad)
+        
+        col1, col2 = st.columns(2)
+        col1.metric("長度/振幅 (r)", f"{r:.4f}")
+        col2.metric("輻角 (θ)", f"{theta_deg:.2f}° ({theta_rad:.4f} rad)")
+        
+        # 繪製極座標向量圖
+        fig = go.Figure(go.Scatterpolar(
+            r=[0, r],
+            theta=[0, theta_deg],
+            mode='lines+markers',
+            line=dict(color='blue', width=3)
+        ))
+        fig.update_layout(polar=dict(radialaxis=dict(visible=True)), showlegend=False, title="極座標向量圖")
+        st.plotly_chart(fig, use_container_width=True)
 
-# ==========================================
-# 分頁 2：實驗數據與統計分析
-# ==========================================
+# =========================================================
+# 分頁 2：數據統計與線性迴歸
+# =========================================================
 with tab2:
-    st.header("📊 實驗數據與統計處理中心")
-    st.write("請輸入你的多組實驗數據（使用逗點 `,` 分隔數字）：")
+    st.header("📊 實驗數據統計、擬合與檢定中心")
     
-    raw_data = st.text_area("數據輸入區", value="10.2, 10.5, 9.8, 10.1, 10.3, 9.9, 10.4, 10.0")
+    sub_mode = st.radio("功能選擇：", ["1. 單組數據敘述統計", "2. 標準曲線 (Standard Curve) 與迴歸", "3. 雙樣本 t 檢定"], horizontal=True)
+    st.write("---")
     
-    if st.button("📈 執行統計分析"):
-        try:
-            data = np.array([float(x.strip()) for x in raw_data.split(",") if x.strip() != ""])
+    if sub_mode == "1. 單組數據敘述統計":
+        st.subheader("數據載入與統計分析")
+        input_type = st.radio("資料輸入管道", ["直接貼上/輸入數字", "上傳 CSV/Excel 檔案"], horizontal=True)
+        
+        data_vals = []
+        if input_type == "直接貼上/輸入數字":
+            raw_input = st.text_area("輸入數據 (用逗號或換行分隔)", value="10.2, 10.5, 9.8, 10.1, 10.3, 9.9, 10.4, 10.0")
+            if raw_input:
+                raw_list = raw_input.replace("\n", ",").split(",")
+                data_vals = [float(x.strip()) for x in raw_list if x.strip() != ""]
+        else:
+            uploaded_file = st.file_uploader("上傳 CSV 或 Excel 檔", type=["csv", "xlsx"])
+            if uploaded_file is not None:
+                if uploaded_file.name.endswith(".csv"):
+                    df_up = pd.read_csv(uploaded_file)
+                else:
+                    df_up = pd.read_excel(uploaded_file)
+                st.write("預覽檔案內容：", df_up.head(3))
+                col_name = st.selectbox("選擇要分析的欄位", df_up.columns)
+                data_vals = df_up[col_name].dropna().tolist()
+                
+        if len(data_vals) > 0:
+            data = np.array(data_vals)
             n = len(data)
             mean = np.mean(data)
-            std_dev = np.std(data, ddof=1)  # 樣本標準差
-            sem = std_dev / np.sqrt(n)       # 標準誤差
+            std_dev = np.std(data, ddof=1)
+            sem = std_dev / np.sqrt(n)
             cv = (std_dev / mean) * 100 if mean != 0 else 0
             
-            # 95% 信心區間
-            confidence = 0.95
-            h = sem * stats.t.ppf((1 + confidence) / 2., n - 1)
+            ci_95 = sem * stats.t.ppf((1 + 0.95) / 2., n - 1) if n > 1 else 0
             
-            st.subheader("📋 統計分析報告")
-            col_s1, col_s2, col_s3, col_s4 = st.columns(4)
-            col_s1.metric("樣本數 (N)", f"{n}")
-            col_s2.metric("平均值 (Mean, μ)", f"{mean:.4f}")
-            col_s3.metric("標準差 (SD, s)", f"{std_dev:.4f}")
-            col_s4.metric("變異係數 (CV %)", f"{cv:.2f}%")
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("樣本數 (N)", f"{n}")
+            m2.metric("平均值 (Mean)", f"{mean:.4f}")
+            m3.metric("標準差 (SD)", f"{std_dev:.4f}")
+            m4.metric("變異係數 (CV%)", f"{cv:.2f}%")
             
-            col_s5, col_s6 = st.columns(2)
-            col_s5.metric("標準誤差 (SEM)", f"{sem:.4f}")
-            col_s6.metric("95% 信心區間 (CI)", f"{mean:.4f} ± {h:.4f}")
+            st.info(f"💡 **95% 信心區間**: {mean:.4f} ± {ci_95:.4f} (標準誤差 SEM: {sem:.4f})")
             
-            # 折線圖趨勢展示
-            st.subheader("📉 數據點趨勢圖")
-            df_chart = pd.DataFrame({"實驗點次數": range(1, n + 1), "測量數值": data})
-            st.line_chart(df_chart.set_index("實驗點次數"))
+            # 箱型圖 + 點狀圖
+            fig = px.box(y=data, points="all", labels={'y':'測量值'}, title="數據箱型圖 (Boxplot) 與個點分佈")
+            st.plotly_chart(fig, use_container_width=True)
             
-        except Exception as e:
-            st.error(f"⚠️ 數據解析失敗，請確認是否以逗號正確分隔數字。錯誤訊息: {e}")
+            # 導出結果表格
+            res_df = pd.DataFrame({"Metric": ["N", "Mean", "SD", "SEM", "CV%", "CI_95"],
+                                  "Value": [n, mean, std_dev, sem, cv, ci_95]})
+            st.download_button("📥 下載統計結果 (CSV)", res_df.to_csv(index=False), file_name="statistical_summary.csv", mime="text/csv")
 
-# ==========================================
-# 分頁 3：基礎數學與運算
-# ==========================================
+    elif sub_mode == "2. 標準曲線 (Standard Curve) 與迴歸":
+        st.subheader("標準曲線繪製與未知樣本濃度回推 (線性迴歸 y = mx + b)")
+        st.write("請輸入標準品數據 (Concentration vs Absorbance/OD)：")
+        
+        default_df = pd.DataFrame({
+            "Concentration": [0.0, 2.5, 5.0, 7.5, 10.0],
+            "Absorbance": [0.05, 0.22, 0.43, 0.61, 0.82]
+        })
+        edited_df = st.data_editor(default_df, num_rows="dynamic")
+        
+        x = edited_df["Concentration"].values
+        y = edited_df["Absorbance"].values
+        
+        if len(x) >= 2:
+            slope, intercept, r_value, p_value, std_err = stats.linregress(x, y)
+            r_squared = r_value ** 2
+            
+            st.success(f"**擬合方程式**: Absorbance = `{slope:.5f}` × Concentration + `{intercept:.5f}`")
+            st.metric("判定係數 (R²)", f"{r_squared:.5f}")
+            
+            # 擬合曲線繪製
+            x_range = np.linspace(min(x), max(x)*1.1, 100)
+            y_fit = slope * x_range + intercept
+            
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(x=x, y=y, mode='markers', name='標準品數據點', marker=dict(size=10, color='blue')))
+            fig.add_trace(go.Scatter(x=x_range, y=y_fit, mode='lines', name=f'迴歸線 (R²={r_squared:.4f})', line=dict(color='red')))
+            fig.update_layout(title="標準曲線 Regression Plot", xaxis_title="Concentration", yaxis_title="Absorbance")
+            st.plotly_chart(fig, use_container_width=True)
+            
+            # 未知樣本濃度回推計算機
+            st.markdown("### 🔍 未知樣本濃度回推")
+            unknown_y = st.number_input("輸入未知樣本測得的吸光度/OD值", value=0.50)
+            if slope != 0:
+                calc_x = (unknown_y - intercept) / slope
+                st.metric("推測未知樣本濃度", f"{calc_x:.4f} 單位")
+
+    elif sub_mode == "3. 雙樣本 t 檢定":
+        st.subheader("獨立雙樣本 t 檢定 (Two-Sample Student's t-test)")
+        col1, col2 = st.columns(2)
+        g1_raw = col1.text_area("組別 A (Control)", value="10.1, 10.4, 9.8, 10.2, 10.0")
+        g2_raw = col2.text_area("組別 B (Treatment)", value="12.3, 11.9, 12.5, 12.1, 11.8")
+        
+        if st.button("🚀 執行 t 檢定"):
+            g1 = np.array([float(x.strip()) for x in g1_raw.split(",") if x.strip() != ""])
+            g2 = np.array([float(x.strip()) for x in g2_raw.split(",") if x.strip() != ""])
+            
+            t_stat, p_val = stats.ttest_ind(g1, g2)
+            
+            st.write(f"* **t 統計值 (t-statistic)**: `{t_stat:.4f}`")
+            st.write(f"* **p 值 (p-value)**: `{p_val:.6f}`")
+            
+            if p_val < 0.05:
+                st.success("✅ **顯著差異 (p < 0.05)**：兩組數據在統計上有顯著不同！")
+            else:
+                st.info("ℹ️ **無顯著差異 (p >= 0.05)**：無法拒絕兩組平均值相同的虛無假設。")
+
+# =========================================================
+# 分頁 3：基礎數理與微積分
+# =========================================================
 with tab3:
-    st.header("🧮 基礎數理快捷工具")
+    st.header("🧮 基礎數理與數值微積分")
     
-    col_b1, col_b2 = st.columns(2)
-    
-    with col_b1:
-        st.subheader("📐 三角函數 (角度/弧度)")
-        angle_input = st.number_input("輸入角度 (°)", value=45.0)
-        rad = math.radians(angle_input)
+    col1, col2 = st.columns(2)
+    with col1:
+        st.subheader("📐 三角函數與常用對數")
+        deg = st.number_input("輸入角度 (°)", value=30.0)
+        rad = math.radians(deg)
+        st.write(f"* **sin({deg}°)** = `{math.sin(rad):.4f}`")
+        st.write(f"* **cos({deg}°)** = `{math.cos(rad):.4f}`")
+        st.write(f"* **tan({deg}°)** = `{math.tan(rad):.4f}`")
         
-        st.write(f"* **sin({angle_input}°)** = {math.sin(rad):.4f}")
-        st.write(f"* **cos({angle_input}°)** = {math.cos(rad):.4f}")
-        st.write(f"* **tan({angle_input}°)** = {math.tan(rad):.4f}" if math.cos(rad) != 0 else "* tan = 無限大")
-        
-    with col_b2:
-        st.subheader("🌲 對數與指數運算")
-        log_val = st.number_input("對數輸入值 (x)", min_value=0.0001, value=100.0)
-        st.write(f"* **ln(x)** (自然對數) = {math.log(log_val):.4f}")
-        st.write(f"* **log₁₀(x)** (常用對數) = {math.log10(log_val):.4f}")
-        st.write(f"* **eˣ** (x={angle_input:.1f}) = {math.exp(min(angle_input, 100)):.4f}")
+        num = st.number_input("輸入對數底數 x", value=100.0, min_value=0.0001)
+        st.write(f"* **ln(x)** = `{math.log(num):.4f}`")
+        st.write(f"* **log₁₀(x)** = `{math.log10(num):.4f}`")
 
-# ==========================================
-# 分頁 4：實驗室與化學計算 (保留升級原本的功能)
-# ==========================================
+    with col2:
+        st.subheader("📈 數值積分 (AUC 曲線下面積)")
+        st.write("設定函數 $f(x) = x^2 + 2x + 1$ 的積分區間：")
+        a = st.number_input("積分下限 (a)", value=0.0)
+        b = st.number_input("積分上限 (b)", value=3.0)
+        
+        if st.button("計算梯形數值積分 (AUC)"):
+            x_arr = np.linspace(a, b, 1000)
+            y_arr = x_arr**2 + 2*x_arr + 1
+            auc = np.trapz(y_arr, x_arr)
+            
+            st.success(f"曲線下面積 AUC = `{auc:.4f}`")
+            
+            fig = px.line(x=x_arr, y=y_arr, labels={'x':'x', 'y':'f(x)'}, title="積分區域視覺化")
+            st.plotly_chart(fig, use_container_width=True)
+
+# =========================================================
+# 分頁 4：實驗室與化學計算
+# =========================================================
 with tab4:
-    st.header("🧪 實驗室專用計算機")
-    lab_tab1, lab_tab2 = st.tabs(["💧 溶液稀釋 (C1V1=C2V2)", "⚖️ 固體配藥 (Molarity)"])
+    st.header("🧪 實驗室專用計算機與儀器參數換算")
+    
+    lab_tab1, lab_tab2, lab_tab3, lab_tab4 = st.tabs([
+        "💧 溶液稀釋", 
+        "⚖️ 固體配藥", 
+        "🔄 離心機 RPM ↔ RCF (xg)", 
+        "🧬 A260/A280 純度檢驗"
+    ])
     
     with lab_tab1:
-        st.subheader("💧 溶液稀釋計算")
+        st.subheader("溶液稀釋計算機 ($C_1V_1 = C_2V_2$)")
         col1, col2, col3 = st.columns(3)
-        c1 = col1.number_input("原液濃度 (C₁)", min_value=0.0001, value=10.0, format="%f")
-        c2 = col2.number_input("目標濃度 (C₂)", min_value=0.0001, value=1.0, format="%f")
-        v2 = col3.number_input("目標體積 (V₂)", min_value=0.0001, value=100.0, format="%f")
+        c1 = col1.number_input("原液濃度 (C₁)", value=10.0, min_value=0.0001)
+        c2 = col2.number_input("目標濃度 (C₂)", value=1.0, min_value=0.0001)
+        v2 = col3.number_input("目標體積 (V₂)", value=100.0, min_value=0.0001)
         
-        if st.button("🧬 計算稀釋比例"):
+        if st.button("🧬 計算稀釋量"):
             if c2 > c1:
-                st.error("⚠️ 錯誤：目標濃度 (C₂) 不能大於原液濃度 (C₁)！")
+                st.error("⚠️ 目標濃度不能高於原液濃度！")
             else:
                 v1 = (c2 * v2) / c1
                 solvent = v2 - v1
-                st.success("✅ 計算完成：")
-                res1, res2 = st.columns(2)
-                res1.metric("抽取原液體積 (V₁)", f"{v1:.2f} 單位")
-                res2.metric("加入溶劑體積 (如 ddH₂O)", f"{solvent:.2f} 單位")
-                
+                st.success(f"👉 抽取原液 (V₁): **{v1:.2f}** 單位 | 加入溶劑: **{solvent:.2f}** 單位")
+
     with lab_tab2:
-        st.subheader("⚖️ 固體配藥計算")
-        col_m1, col_m2, col_m3 = st.columns(3)
-        mw = col_m1.number_input("分子量 (MW, g/mol)", min_value=0.01, value=58.44)
-        target_m = col_m2.number_input("目標濃度 (M)", min_value=0.0001, value=1.0, format="%f")
-        target_v_ml = col_m3.number_input("配製體積 (mL)", min_value=1.0, value=1000.0)
+        st.subheader("固體稱重計算機 ($W = M \\times V \\times MW$)")
+        col1, col2, col3 = st.columns(3)
+        mw = col1.number_input("分子量 (MW, g/mol)", value=58.44)
+        m = col2.number_input("目標濃度 (M)", value=1.0)
+        v_ml = col3.number_input("體積 (mL)", value=1000.0)
         
-        if st.button("⚖️ 計算藥粉重量"):
-            weight_g = target_m * (target_v_ml / 1000) * mw
-            st.success("✅ 計算完成：")
-            st.metric("精準秤取藥粉重量", f"{weight_g:.4f} g")
+        if st.button("⚖️ 計算稱重"):
+            g = m * (v_ml / 1000.0) * mw
+            st.success(f"👉 請精準稱取 **{g:.4f} g** 藥粉。")
 
-# ==========================================
-# 分頁 5：常用 Buffer 配方與物理/化學常數
-# ==========================================
+    with lab_tab3:
+        st.subheader("離心機轉速 (RPM) 與 相對離心力 (RCF / xg) 換算")
+        st.caption("公式: $RCF = 1.118 \\times 10^{-5} \\times r \\times (RPM)^2$")
+        
+        r_cm = st.number_input("轉子轉動半徑 (Rotor Radius, cm)", value=10.0)
+        rpm_val = st.number_input("離心機轉速 (RPM)", value=12000.0)
+        
+        rcf_calc = 1.118e-5 * r_cm * (rpm_val ** 2)
+        st.metric("相對離心力 (RCF / xg)", f"{rcf_calc:.1f} ×g")
+
+    with lab_tab4:
+        st.subheader("核酸 / 蛋白質 Nanodrop 吸光純度評價")
+        a260 = st.number_input("A260 吸光值", value=0.80)
+        a280 = st.number_input("A280 吸光值", value=0.42)
+        a230 = st.number_input("A230 吸光值", value=0.38)
+        
+        if a280 > 0:
+            ratio_280 = a260 / a280
+            st.metric("A260 / A280 純度比值", f"{ratio_280:.2f}")
+            if 1.8 <= ratio_280 <= 2.0:
+                st.success("✅ DNA/RNA 純度良好 (1.8 ~ 2.0)")
+            elif ratio_280 < 1.8:
+                st.warning("⚠️ 比值偏低：可能含有蛋白質或酚類污染物")
+            else:
+                st.info("ℹ️ 比值偏高：可能含有 RNA 殘留")
+
+# =========================================================
+# 分頁 5：常用 Buffer 配方資料庫
+# =========================================================
 with tab5:
-    st.header("🗂️ 實驗室 Buffer 與數理常用常數庫")
+    st.header("🗂️ 常用 Buffer 配方資料庫 (定容 1 L)")
     
-    sub_tab1, sub_tab2 = st.tabs(["🧫 常用 Buffer 配方", "⚛️ 物理與化學常數"])
+    buf = st.selectbox("選擇配方：", ["1X PBS", "50X TAE", "LB Broth", "RIPA Buffer", "0.5M EDTA (pH 8.0)"])
+    st.write("---")
     
-    with sub_tab1:
-        buffer_choice = st.selectbox(
-            "請選擇 Buffer：", 
-            ["1X PBS", "50X TAE", "LB Broth", "RIPA Buffer", "0.5M EDTA (pH 8.0)"]
-        )
-        if buffer_choice == "1X PBS":
-            st.markdown("  * **NaCl**: 8.0 g\n  * **KCl**: 0.2 g\n  * **Na₂HPO₄**: 1.44 g\n  * **KH₂PO₄**: 0.24 g\n  * 定容至 1 L，調整 pH 至 7.4。")
-        elif buffer_choice == "50X TAE":
-            st.markdown("  * **Tris base**: 242 g\n  * **冰醋酸**: 57.1 mL\n  * **0.5M EDTA (pH 8.0)**: 100 mL\n  * 定容至 1 L。")
-        elif buffer_choice == "LB Broth":
-            st.markdown("  * **Tryptone**: 10.0 g\n  * **Yeast extract**: 5.0 g\n  * **NaCl**: 10.0 g\n  * 定容至 1 L，Autoclave 滅菌。")
-        elif buffer_choice == "RIPA Buffer":
-            st.markdown("  * **1M Tris-HCl (pH 7.6)**: 50 mL\n  * **NaCl**: 8.76 g\n  * **NP-40 / Triton X-100**: 10 mL\n  * **Sodium deoxycholate**: 5.0 g\n  * **SDS**: 1.0 g\n  * 定容至 1 L。")
-        elif buffer_choice == "0.5M EDTA (pH 8.0)":
-            st.markdown("  * **EDTA-Na₂·2H₂O**: 186.1 g\n  * **NaOH 顆粒**: 約 18-20 g (需要調到 pH 8.0 才會完全溶解！)\n  * 定容至 1 L。")
-
-    with sub_tab2:
-        st.subheader("⚛️ 常用物理與數理常數表")
-        const_df = pd.DataFrame({
-            "常數名稱": ["亞佛加厥常數 (N_A)", "普朗克常數 (h)", "理想氣體常數 (R)", "光速 (c)", "重力加速度 (g)", "圓周率 (π)"],
-            "數值": ["6.02214076 × 10²³", "6.62607015 × 10⁻³⁴", "8.314462618", "2.99792458 × 10⁸", "9.80665", "3.14159265"],
-            "單位": ["mol⁻¹", "J·s", "J/(mol·K)", "m/s", "m/s²", "無維度"]
-        })
-        st.table(const_df)
+    if buf == "1X PBS":
+        st.markdown("""
+        ### 🧬 1X PBS (pH 7.4)
+        * **NaCl**: 8.0 g
+        * **KCl**: 0.2 g
+        * **Na₂HPO₄**: 1.44 g
+        * **KH₂PO₄**: 0.24 g
+        * **步驟**: 溶於 800 mL ddH₂O，HCl 調 pH 至 7.4，定容至 1 L，高壓滅菌 (Autoclave)。
+        """)
+    elif buf == "50X TAE":
+        st.markdown("""
+        ### ⚡ 50X TAE 電泳緩衝液
+        * **Tris base**: 242 g
+        * **冰醋酸**: 57.1 mL
+        * **0.5M EDTA (pH 8.0)**: 100 mL
+        * **步驟**: 充分溶解後定容至 1 L。
+        """)
+    elif buf == "LB Broth":
+        st.markdown("""
+        ### 🧫 LB Broth 培養基
+        * **Tryptone**: 10.0 g
+        * **Yeast extract**: 5.0 g
+        * **NaCl**: 10.0 g
+        * **步驟**: 溶於 800 mL ddH₂O，pH 調至 7.0，定容至 1 L 後滅菌。
+        """)
+    elif buf == "RIPA Buffer":
+        st.markdown("""
+        ### 🥩 RIPA 裂解液
+        * **1M Tris-HCl (pH 7.6)**: 50 mL
+        * **NaCl**: 8.76 g
+        * **NP-40 / Triton X-100**: 10 mL
+        * **Sodium deoxycholate**: 5.0 g
+        * **SDS**: 1.0 g
+        * 💡 使用前需添加 Protease Inhibitor Cocktail。
+        """)
+    elif buf == "0.5M EDTA (pH 8.0)":
+        st.markdown("""
+        ### 🧲 0.5M EDTA (pH 8.0)
+        * **EDTA-Na₂·2H₂O**: 186.1 g
+        * **NaOH 固體顆粒**: 約 18 - 20 g
+        * 💡 **關鍵步驟**: 加入 NaOH 使 pH 提升至接近 8.0 時，EDTA 才會徹底清澈溶解。
+        """)
